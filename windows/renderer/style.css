@@ -1,0 +1,67 @@
+/* Яркий стиль как в «Súper Calendario Español»: красный баннер с золотым заголовком, закладки, глянцевые кнопки, голубой фон. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px "Segoe UI", system-ui, sans-serif; color: #111; background: linear-gradient(180deg, #bde5f8, #e9f7ff 50%, #bfe8f7); }
+#app { height: 100%; display: flex; flex-direction: column; max-width: 860px; margin: 0 auto; background: rgba(255,255,255,.25); box-shadow: 0 0 30px rgba(0,60,120,.2); }
+#banner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 84px; padding: 8px 100px;
+  background: linear-gradient(180deg, #e8101c, #b00311); text-align: center; }
+#banner .logo { position: absolute; left: 10px; top: 8px; width: 110px; height: auto; }
+#banner .title { font-size: 34px; font-weight: 900; font-style: italic; background: linear-gradient(180deg, #fff6b0, #ffc928 55%, #b8860b);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(2px 3px 2px #4a2e00); line-height: 1.1; }
+#banner .tag { color: #fff; font-weight: 700; font-size: 13px; margin-top: 2px; }
+#banner .lang { position: absolute; right: 12px; top: 12px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-weight: 700; cursor: pointer;
+  background: linear-gradient(180deg, #5ba9ff, #1654c0); }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 12px; gap: 6px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+
+/* глянцевые кнопки */
+.btn { font: inherit; font-weight: 700; cursor: pointer; border-radius: 14px; padding: 8px 14px; border: 2px solid; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.green  { color: #fff; border-color: #f2b705; background: linear-gradient(180deg, #8af28d 0%, #4be04e 48%, #0b8a1b 52%, #0b8a1b 100%); text-shadow: 1px 2px 3px rgba(0,0,0,.55); }
+.btn.red    { color: #fff; border-color: #7a0a10; background: linear-gradient(180deg, #ff9d9d 0%, #ff5757 48%, #b3121a 52%, #b3121a 100%); text-shadow: 1px 2px 3px rgba(0,0,0,.55); }
+.btn.purple { color: #fff; border-color: #4a148c; background: linear-gradient(180deg, #d7b0ff 0%, #b878ff 48%, #6a1fc4 52%, #6a1fc4 100%); text-shadow: 1px 2px 3px rgba(0,0,0,.55); }
+.btn.navy   { color: #fff; border-color: #071445; background: linear-gradient(180deg, #7b92d6 0%, #3556b5 48%, #0b1f63 52%, #0b1f63 100%); text-shadow: 1px 2px 3px rgba(0,0,0,.55); }
+.btn.orange { color: #111; border-color: #b45300; background: linear-gradient(180deg, #ffd08a 0%, #ffb347 48%, #f07800 52%, #f07800 100%); }
+.btn.light  { color: #111; border-color: #86bfea; background: linear-gradient(180deg, #fff 0%, #fff 48%, #d4e9fa 52%, #d4e9fa 100%); }
+.btn.big { width: 100%; font-size: 18px; font-style: italic; padding: 12px; }
+.btn.small { padding: 5px 10px; }
+
+/* закладки */
+.tabs { display: flex; gap: 6px; }
+.tab { flex: 1; cursor: pointer; text-align: center; padding: 6px 4px; border-radius: 14px 14px 6px 6px; border: 2px solid #8db4dc; font-weight: 700; font-size: 12px; color: #111;
+  background: linear-gradient(180deg, #e9f2fb, #b4c9df); }
+.tab .ico { display: block; font-size: 22px; }
+.tab.sel { border: 3px solid #e59a00; background: linear-gradient(180deg, #ffe860, #ffc800); }
+
+/* карточки списков */
+.card { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 4px 0; border-radius: 14px; border: 1.5px solid #86bfea; background: rgba(255,255,255,.9); }
+.card.click { cursor: pointer; }
+.card .grow { flex: 1; min-width: 0; }
+.card .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .sub { font-size: 12px; color: #444; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; background: #cfe8ff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+h3 { margin: 6px 0; }
+.note { font-size: 12px; color: #333; }
+.row { display: flex; gap: 8px; align-items: center; }
+
+/* чат */
+.msgs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 2px; }
+.m { max-width: 80%; padding: 7px 11px; border-radius: 14px; background: #fff; word-wrap: break-word; white-space: pre-wrap; }
+.m.me { align-self: flex-end; background: #cfe8ff; }
+.m small { display: block; font-size: 10px; color: #555; text-align: right; }
+input[type=text], textarea { font: inherit; padding: 8px 10px; border-radius: 10px; border: 2px solid #86bfea; background: #fff; color: #111; min-width: 0; }
+input.grow, textarea.grow { flex: 1; }
+
+/* окна */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
+.dlg { background: #fff; border: 3px solid #86bfea; border-radius: 18px; padding: 16px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.dlg h2 { margin: 0 0 8px; font-size: 18px; }
+.dlg .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.digits { font-size: 44px; font-weight: 900; letter-spacing: 8px; text-align: center; margin: 8px 0; }
+.idbox { width: 100%; height: 70px; font-size: 11px; }
+#callLayer .call { position: fixed; inset: 0; z-index: 30; background: linear-gradient(180deg, #bde5f8, #e9f7ff); display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 10px; }
+#callLayer .vids { flex: 1; width: 100%; min-height: 0; position: relative; background: #000; border-radius: 14px; overflow: hidden; }
+#callLayer video { width: 100%; height: 100%; object-fit: contain; }
+#callLayer #localVideo { position: absolute; right: 8px; top: 8px; width: 160px; height: 120px; border: 2px solid #fff; border-radius: 10px; background: #222; }
+.callname { font-size: 26px; font-weight: 800; }
+.ptt { width: 100%; max-width: 520px; height: 110px; font-size: 20px; }

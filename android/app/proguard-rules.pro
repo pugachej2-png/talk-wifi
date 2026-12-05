@@ -1,0 +1,3 @@
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**
+-assumenosideeffects class android.util.Log { *; }

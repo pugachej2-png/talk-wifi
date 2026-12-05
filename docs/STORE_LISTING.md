@@ -1,0 +1,45 @@
+# Описание для магазина (Google Play)
+
+## Название / Title
+Talk Wi-Fi
+
+## Краткое описание (до 80 символов)
+RU: Чат, звонки и рация с людьми рядом — без интернета
+EN: Chat, calls and walkie-talkie with people nearby — no internet
+
+## Полное описание
+RU:
+Talk Wi-Fi — мессенджер для общения с теми, кто рядом, даже без интернета и мобильной связи.
+
+• Автоматически находит других пользователей поблизости
+• Личные и групповые чаты
+• Голосовые и видеозвонки, групповые звонки
+• Режим рации: держите кнопку и говорите
+• Передача файлов напрямую
+• Сквозное шифрование и проверка подлинности устройств
+• Работает в фоне, уведомления о сообщениях и звонках
+• Русский и английский языки
+• Нет регистрации, нет серверов, нет сбора данных
+
+Для лучшего качества видео подключите телефоны к одной Wi-Fi сети или к точке доступа одного из них.
+
+EN:
+Talk Wi-Fi lets you chat with people nearby even without internet or mobile coverage.
+
+• Finds other users around you automatically
+• Private and group chats
+• Voice and video calls, group calls
+• Walkie-talkie mode: hold the button and talk
+• Direct file transfer
+• End-to-end encryption and device authentication
+• Runs in the background with message and call notifications
+• Russian and English
+• No sign-up, no servers, no data collection
+
+For best video quality put phones on the same Wi-Fi network or on one phone's hotspot.
+
+## Для Play Console (декларации)
+- Сбор данных (Data safety): данные не собираются; всё передаётся только между устройствами пользователей.
+- Фоновая служба — типы: connectedDevice (поиск и связь с устройствами рядом), microphone и camera (во время звонка). Нужно описание и короткое видео, как это работает.
+- Разрешения: микрофон, камера, Bluetooth, Nearby Wi-Fi, уведомления, полноэкранные уведомления (входящий звонок), игнорирование оптимизации батареи.
+- Прочитайте актуальные правила Google Play для чат-приложений и «анонимных» чатов: в приложении видны ники людей поблизости.

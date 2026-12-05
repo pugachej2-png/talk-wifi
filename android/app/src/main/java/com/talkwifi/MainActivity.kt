@@ -1,0 +1,518 @@
+package com.talkwifi
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.app.NotificationManager
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import android.os.PowerManager
+import androidx.core.app.NotificationManagerCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
+import org.webrtc.RendererCommon
+import org.webrtc.SurfaceViewRenderer
+import org.webrtc.VideoTrack
+
+internal val S = mapOf(
+    "ru" to mapOf("nick" to "Ваш ник", "go" to "Войти", "near" to "Рядом", "empty" to "Никого нет рядом…",
+        "in" to "Входящий звонок от", "inw" to "Входящая рация от", "inv" to "Входящий видеозвонок от", "yes" to "Принять", "no" to "Отклонить",
+        "hang" to "Завершить", "ring" to "Вызываем…", "talk" to "Идёт разговор", "on" to "в сети", "search" to "поиск…", "msg" to "Сообщение",
+        "send" to "Отправить", "back" to "Назад", "hold" to "🎙 ДЕРЖИТЕ И ГОВОРИТЕ", "speak" to "🔴 ГОВОРИТЕ…",
+        "wmode" to "Режим рации: микрофон включён, пока держите кнопку", "offline" to "Нет связи — ждём восстановления",
+        "vt" to "🔒 Подтвердите подключение", "vq" to "Код должен совпадать на обоих телефонах:", "vy" to "Совпадает", "vn" to "Не совпадает",
+        "groups" to "Группы", "nogroups" to "Групп пока нет", "newg" to "Новая группа", "gname" to "Название группы",
+        "pick" to "Участники (контакты и устройства рядом):", "create" to "Создать", "cancel" to "Отмена",
+        "filein" to "хочет отправить файл", "cam" to "Камера", "ingc" to "Групповой звонок от", "gin" to "Участников в звонке:",
+        "clear" to "🗑 Очистить историю и группы", "clq" to "Удалить всю историю и группы с этого телефона?",
+                "t_near" to "Рядом", "t_con" to "Контакты", "t_calls" to "Звонки", "t_more" to "Ещё",
+        "addc" to "＋ Контакт", "myid" to "Мой ID (отправьте его контакту любым способом)", "copy" to "Копировать", "paste" to "Вставить",
+        "pasteid" to "ID контакта", "add" to "Добавить", "bad" to "Неверный ID", "nocon" to "Контактов пока нет. Добавьте человека по ID или из списка «Рядом».",
+        "direct" to "рядом", "viaMesh" to "через сеть, прыжков:", "offl" to "не в сети", "edit" to "Контакт", "name" to "Имя", "chphoto" to "📷 Фото", "rmphoto" to "Убрать фото",
+        "delc" to "Удалить контакт", "save" to "Сохранить", "nocalls" to "Звонков пока нет", "clearcalls" to "Очистить журнал звонков",
+        "relay" to "Работать как ретранслятор", "relayinfo" to "Ваш телефон в фоне передаёт чужие зашифрованные пакеты, чтобы звонки и сообщения доходили дальше. Содержимое он прочитать не может. Расходует батарею и трафик Wi-Fi/Bluetooth.",
+        "relayed" to "Передано через вас, КБ:", "delme" to "Удалить у меня", "delboth" to "Удалить у обоих", "tocon" to "👤 В контакты",
+        "dq1" to "Удалить переписку и журнал звонков с этим собеседником на этом телефоне?", "dq2" to "Удалить переписку и журнал звонков у вас и попросить собеседника удалить у себя? Если он не в сети, запрос дойдёт позже. Файлы в «Загрузках» не удаляются.",
+        "privnote" to "Контакты, фото, переписка и журнал звонков хранятся только на этом телефоне в зашифрованном виде. Серверов нет.", "novideo" to "Видео работает только с контактами рядом",
+        "ready" to "Готовность к звонкам", "r_notif" to "Уведомления разрешены", "r_batt" to "Без ограничений батареи (работа в фоне)", "r_fsi" to "Звонок на заблокированном экране", "fix" to "Исправить", "r_oem" to "Если телефон всё равно «засыпает» (Xiaomi, Huawei, Samsung…) — включите автозапуск и снимите ограничения: dontkillmyapp.com",
+        "scan" to "📷 Сканировать QR-код", "myqr" to "Мой QR-код: покажите его собеседнику, чтобы он вас добавил",
+        "queued" to "Контакт не в сети: сообщение сохранится и будет доставлено позже (⏳ → ✓, до 7 дней).",
+        "refresh" to "Обновить связь", "refreshing" to "Обновляем… ищем устройства и контакты",
+        "tagline" to "Чат, звонки и рация без интернета",
+        "upd_title" to "Обновление", "upd_ver" to "Версия", "upd_btn" to "Обновить приложение", "upd_checking" to "Проверяем наличие новой версии…", "upd_none" to "Установлена последняя версия",
+        "upd_down" to "Скачиваем версию", "upd_ready" to "Готово: подтвердите установку в окне Android.", "upd_perm" to "Разрешите этому приложению устанавливать обновления и нажмите кнопку ещё раз.",
+        "upd_err" to "Не удалось обновиться:", "upd_norepo" to "Эта сборка сделана не на GitHub, поэтому обновить её кнопкой нельзя.",
+        "bg" to "🔋 Разрешить работу в фоне", "quit" to "⏻ Выйти и остановить фон",
+        "rem" to "Запомнить устройство (потом без кода)", "trusted" to "Доверенные устройства", "myfp" to "Ваш отпечаток", "none" to "—",
+        "alertT" to "⚠ Проверка подлинности не пройдена", "alertQ" to "не смог подтвердить личность. Возможна подмена, соединение разорвано. Если на том телефоне переустановили приложение — удалите его из доверенных (✖) и подключитесь заново.", "ok" to "OK"),
+    "en" to mapOf("nick" to "Your nickname", "go" to "Start", "near" to "Nearby", "empty" to "Nobody nearby…",
+        "in" to "Incoming call from", "inw" to "Walkie-talkie request from", "inv" to "Incoming video call from", "yes" to "Accept", "no" to "Decline",
+        "hang" to "Hang up", "ring" to "Calling…", "talk" to "In call", "on" to "online", "search" to "searching…", "msg" to "Message",
+        "send" to "Send", "back" to "Back", "hold" to "🎙 HOLD TO TALK", "speak" to "🔴 TALKING…",
+        "wmode" to "Walkie-talkie: mic is on only while you hold the button", "offline" to "No link — waiting to reconnect",
+        "vt" to "🔒 Confirm connection", "vq" to "The code must match on both phones:", "vy" to "It matches", "vn" to "Does not match",
+        "groups" to "Groups", "nogroups" to "No groups yet", "newg" to "New group", "gname" to "Group name",
+        "pick" to "Members (contacts and nearby devices):", "create" to "Create", "cancel" to "Cancel",
+        "filein" to "wants to send a file", "cam" to "Camera", "ingc" to "Group call from", "gin" to "In the call:",
+        "clear" to "🗑 Clear history and groups", "clq" to "Delete all history and groups from this phone?",
+                "t_near" to "Nearby", "t_con" to "Contacts", "t_calls" to "Calls", "t_more" to "More",
+        "addc" to "＋ Contact", "myid" to "My ID (send it to a contact any way you like)", "copy" to "Copy", "paste" to "Paste",
+        "pasteid" to "Contact ID", "add" to "Add", "bad" to "Invalid ID", "nocon" to "No contacts yet. Add a person by ID or from Nearby.",
+        "direct" to "nearby", "viaMesh" to "via network, hops:", "offl" to "offline", "edit" to "Contact", "name" to "Name", "chphoto" to "📷 Photo", "rmphoto" to "Remove photo",
+        "delc" to "Delete contact", "save" to "Save", "nocalls" to "No calls yet", "clearcalls" to "Clear call log",
+        "relay" to "Work as a relay", "relayinfo" to "In the background your phone forwards other people's encrypted packets so calls and messages reach farther. It cannot read the content. Uses battery and Wi-Fi/Bluetooth traffic.",
+        "relayed" to "Relayed through you, KB:", "delme" to "Delete for me", "delboth" to "Delete for both", "tocon" to "👤 Add to contacts",
+        "dq1" to "Delete the conversation and call log with this person on this phone?", "dq2" to "Delete the conversation and call log here and ask the other person to delete theirs? If they are offline the request arrives later. Files in Downloads are not deleted.",
+        "privnote" to "Contacts, photos, chats and call log are stored only on this phone, encrypted. There are no servers.", "novideo" to "Video works only with contacts nearby",
+        "ready" to "Call readiness", "r_notif" to "Notifications allowed", "r_batt" to "No battery restrictions (background work)", "r_fsi" to "Call on the lock screen", "fix" to "Fix", "r_oem" to "If your phone still puts the app to sleep (Xiaomi, Huawei, Samsung…) enable autostart and remove limits: dontkillmyapp.com",
+        "scan" to "📷 Scan QR code", "myqr" to "My QR code: show it to the other person so they can add you",
+        "queued" to "Contact is offline: the message is saved and will be delivered later (⏳ → ✓, up to 7 days).",
+        "refresh" to "Refresh connection", "refreshing" to "Refreshing… searching for devices and contacts",
+        "tagline" to "Chat, calls and walkie-talkie without internet",
+        "upd_title" to "Update", "upd_ver" to "Version", "upd_btn" to "Update the app", "upd_checking" to "Checking for a new version…", "upd_none" to "You have the latest version",
+        "upd_down" to "Downloading version", "upd_ready" to "Done: confirm the installation in the Android window.", "upd_perm" to "Allow this app to install updates, then press the button again.",
+        "upd_err" to "Update failed:", "upd_norepo" to "This build was not made on GitHub, so it cannot be updated with the button.",
+        "bg" to "🔋 Allow background work", "quit" to "⏻ Quit and stop background",
+        "rem" to "Remember device (no code next time)", "trusted" to "Trusted devices", "myfp" to "Your fingerprint", "none" to "—",
+        "alertT" to "⚠ Authentication failed", "alertQ" to "could not prove its identity. It may be an impostor; the connection was dropped. If that phone reinstalled the app, remove it from trusted (✖) and connect again.", "ok" to "OK"))
+
+@Composable
+fun VideoView(track: VideoTrack?, mirror: Boolean, overlay: Boolean, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val view = remember {
+        SurfaceViewRenderer(ctx).apply {
+            init(Rtc.egl.eglBaseContext, null); setMirror(mirror); setEnableHardwareScaler(true)
+            setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT); if (overlay) setZOrderMediaOverlay(true)
+        }
+    }
+    DisposableEffect(track) { track?.addSink(view); onDispose { track?.removeSink(view) } }
+    DisposableEffect(Unit) { onDispose { view.release() } }
+    AndroidView({ view }, modifier)
+}
+
+@Composable
+fun Check(ok: Boolean, label: String, fixLabel: String, fix: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (ok) "✅" else "⚠️", Modifier.width(32.dp))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        if (!ok) GButton(fix, kind = GKind.Orange, contentPadding = PaddingValues(10.dp, 6.dp)) { Text(fixLabel) }
+    }
+}
+
+@Composable
+fun Avatar(addr: String?, name: String, size: Dp) {
+    val ver = Core.photoVer
+    val has = addr != null && Core.contacts[addr]?.photo == true
+    val bmp = remember(addr, ver, has) { if (has) Core.photo(addr!!) else null }
+    if (bmp != null) Image(bmp, null, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
+    else Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) { Text(name.take(1).uppercase()) }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        enableEdgeToEdge()
+        window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)   // запрет скриншотов
+        setContent { TalkTheme { App() } }
+    }
+    override fun onStart() { super.onStart(); Core.appVisible = true; Notifs.clearMessages(this) }
+    override fun onResume() { super.onResume(); Core.resumeTick++ }
+    override fun onStop() { Core.appVisible = false; super.onStop() }
+    // Приложение больше не останавливает связь при закрытии экрана: её держит TalkService.
+
+    @Composable fun App() {
+        val c = Core
+        var draft by remember { mutableStateOf("") }
+        var newGroup by remember { mutableStateOf(false) }
+        var confirmClear by remember { mutableStateOf(false) }
+        var gName by remember { mutableStateOf("") }
+        val sel = remember { mutableStateListOf<String>() }
+        var rem by remember { mutableStateOf(true) }
+        var addDlg by remember { mutableStateOf(false) }
+        var pasteTxt by remember { mutableStateOf("") }
+        var addErr by remember { mutableStateOf(false) }
+        var editAddr by remember { mutableStateOf<String?>(null) }
+        var editName by remember { mutableStateOf("") }
+        var wipeAsk by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+        var menu by remember { mutableStateOf(false) }
+        val clip = LocalClipboardManager.current
+        val ctx = LocalContext.current
+        val df = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
+        val t = S[c.lang]!!
+        @Suppress("UNUSED_VARIABLE") val tk = c.tick               // перерисовка при поиске устройств
+
+        val perms = remember {
+            buildList {
+                add(Manifest.permission.RECORD_AUDIO); add(Manifest.permission.CAMERA); add(Manifest.permission.ACCESS_FINE_LOCATION)
+                if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_SCAN); add(Manifest.permission.BLUETOOTH_ADVERTISE); add(Manifest.permission.BLUETOOTH_CONNECT) }
+                if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.NEARBY_WIFI_DEVICES); add(Manifest.permission.POST_NOTIFICATIONS) }
+            }.toTypedArray()
+        }
+        val askPerms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { c.begin(c.nick) }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val k = c.open; if (uri != null && k != null) c.files?.offer(uri, c.targets(k))
+        }
+        val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val a = editAddr; if (uri != null && a != null) c.setPhoto(a, uri)
+        }
+        BackHandler(c.open != null) { c.open = null }
+
+        Column(Modifier.safeDrawingPadding().fillMaxSize()) {
+            Banner(c.lang, t["tagline"]!!) { c.setLang(if (c.lang == "ru") "en" else "ru") }
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            if (!c.started) {
+                OutlinedTextField(c.nick, { c.nick = it.filter { ch -> !ch.isISOControl() && ch != '|' }.take(20) }, label = { Text(t["nick"]!!) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                GButton({ if (c.nick.isNotBlank()) askPerms.launch(perms) }) { Text(t["go"]!!) }
+            } else {
+                // ---- видео: плитки собеседников + своё окно ----
+                if (c.state == "talk" && c.mode == "v") {
+                    Box(Modifier.fillMaxWidth().height(280.dp)) {
+                        Column(Modifier.fillMaxSize()) {
+                            c.remoteVideos.entries.toList().chunked(2).forEach { row ->
+                                Row(Modifier.weight(1f).fillMaxWidth()) {
+                                    row.forEach { (vid, tr) -> key(vid) { VideoView(tr, false, false, Modifier.weight(1f).fillMaxHeight()) } }
+                                }
+                            }
+                        }
+                        VideoView(c.localVideo, true, true, Modifier.size(96.dp, 128.dp).align(Alignment.TopEnd))
+                    }
+                }
+                val id = c.open
+                if (id == null) {
+                    // ---- вкладки ----
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("t_near", "t_con", "t_calls", "t_more").forEachIndexed { i, k ->
+                            GTab(listOf("📡", "👤", "📞", "⚙️")[i], t[k]!!, c.tab == i, { c.tab = i }, Modifier.weight(1f))
+                        }
+                    }
+                    if (c.tab == 0 || c.tab == 1) GButton({ c.refreshLinks() }, Modifier.fillMaxWidth().padding(bottom = 6.dp), enabled = !c.refreshing, contentPadding = PaddingValues(12.dp)) {
+                        Text(if (c.refreshing) t["refreshing"]!! else "🔄 " + t["refresh"]!!, fontSize = 17.sp, fontStyle = FontStyle.Italic)
+                    }
+                    when (c.tab) {
+                        0 -> { // ===== Рядом + группы =====
+                            Text("${t["near"]}: ${c.nick}", style = MaterialTheme.typography.titleMedium)
+                            val list = c.net?.names?.entries?.filter { !it.key.startsWith("m:") } ?: emptyList()
+                            if (list.isEmpty()) Text(t["empty"]!!)
+                            LazyColumn(Modifier.weight(1f)) {
+                                items(list) { (pid, name) ->
+                                    val ok = pid in (c.net?.connected ?: emptySet())
+                                    val a = c.addrOf(pid)
+                                    Row(Modifier.fillMaxWidth().card().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton({ draft = ""; c.open = if (a != null && c.contacts.containsKey(a)) "c:$a" else pid }, Modifier.weight(1f)) { Text("💬 $name · ${if (ok) t["on"]!! else t["search"]!!}", fontWeight = FontWeight.Bold, color = Color(0xFF111111)) }
+                                        if (ok && a != null && !c.contacts.containsKey(a)) { GButton({ c.addContactNearby(pid) }, kind = GKind.Orange, contentPadding = PaddingValues(8.dp, 6.dp)) { Text("👤＋") } }
+                                        for ((icon, m) in listOf("📞" to "a", "🎙" to "w", "🎥" to "v")) {
+                                            GButton({ c.ring(pid, m) }, enabled = online && c.state == "idle", kind = kindOf(m), contentPadding = PaddingValues(8.dp)) { Text(icon) }
+                                            Spacer(Modifier.width(3.dp))
+                                        }
+                                    }
+                                }
+                                item {
+                                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(t["groups"]!!, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                        GButton({ sel.clear(); gName = ""; newGroup = true }, kind = GKind.Orange) { Text("＋ ${t["newg"]}") }
+                                    }
+                                    if (c.groups.isEmpty()) Text(t["nogroups"]!!)
+                                }
+                                items(c.groups.values.toList()) { g ->
+                                    GButton({ draft = ""; c.open = "g:" + g.id }, Modifier.fillMaxWidth().padding(vertical = 3.dp), kind = GKind.Light) { Text("👥 ${g.name} (${g.members.size})") }
+                                }
+                            }
+                        }
+                        1 -> { // ===== Контакты =====
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(t["t_con"]!!, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                GButton({ pasteTxt = ""; addErr = false; addDlg = true }, kind = GKind.Orange) { Text(t["addc"]!!) }
+                            }
+                            if (c.contacts.values.none { !it.implicit }) Text(t["nocon"]!!)
+                            LazyColumn(Modifier.weight(1f)) {
+                                items(c.contacts.values.filter { !it.implicit }.sortedBy { it.name.lowercase() }) { ct ->
+                                    val r = c.reach(ct.addr)
+                                    Row(Modifier.fillMaxWidth().card().clickable { draft = ""; c.open = "c:${ct.addr}" }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Avatar(ct.addr, ct.name, 44.dp)
+                                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                            Text(ct.name, style = MaterialTheme.typography.titleSmall)
+                                            Text(if (r == 0) t["direct"]!! else if (r > 0) "${t["viaMesh"]} $r" else t["offl"]!!, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (r >= 0 && c.state == "idle") {
+                                            for ((icon, m) in listOf("📞" to "a", "🎙" to "w", "🎥" to "v")) {
+                                                if (m == "v" && r > 0) continue
+                                                GButton({ c.targetFor(ct.addr)?.let { c.ring(it, m) } }, kind = kindOf(m), contentPadding = PaddingValues(8.dp)) { Text(icon) }
+                                                Spacer(Modifier.width(3.dp))
+                                            }
+                                        }
+                                        GButton({ editName = ct.name; editAddr = ct.addr }, kind = GKind.Light, contentPadding = PaddingValues(10.dp, 6.dp)) { Text("✏") }
+                                    }
+                                }
+                            }
+                        }
+                        2 -> { // ===== Журнал звонков (только на этом телефоне) =====
+                            if (c.callLog.isEmpty()) Text(t["nocalls"]!!)
+                            LazyColumn(Modifier.weight(1f)) {
+                                items(c.callLog.toList()) { r ->
+                                    val nm = if (r.key.startsWith("c:")) c.contacts[r.key.removePrefix("c:")]?.name ?: r.name else r.name
+                                    Row(Modifier.fillMaxWidth().card().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(when (r.dir) { "out" -> "↗"; "in" -> "↙"; else -> "✖" }, Modifier.width(28.dp),
+                                            color = if (r.dir == "miss") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(nm + when (r.mode) { "w" -> " 🎙"; "v" -> " 🎥"; else -> "" }, style = MaterialTheme.typography.titleSmall)
+                                            Text(df.format(Date(r.t)) + if (r.dur > 0) " · %d:%02d".format(r.dur / 60, r.dur % 60) else "", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        GButton({ c.deleteCallRec(r) }, kind = GKind.Light, contentPadding = PaddingValues(10.dp, 6.dp)) { Text("✖", color = Color(0xFFD32F2F)) }
+                                    }
+                                }
+                            }
+                            if (c.callLog.isNotEmpty()) GButton({ c.clearCallLog() }, Modifier.padding(top = 6.dp), kind = GKind.Light) { Text(t["clearcalls"]!!) }
+                        }
+                        else -> { // ===== Ещё: ретранслятор, безопасность =====
+                            LazyColumn(Modifier.weight(1f)) {
+                                item { Column(Modifier.fillMaxWidth().card().padding(12.dp)) {
+                                    Text(t["upd_title"]!!, style = MaterialTheme.typography.titleSmall)
+                                    Text("${t["upd_ver"]}: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+                                    val us = when (c.upd) { "checking" -> t["upd_checking"]!!; "none" -> t["upd_none"]!!; "downloading" -> "${t["upd_down"]} ${c.updInfo}: ${c.updPct}%"
+                                        "ready" -> t["upd_ready"]!!; "need_perm" -> t["upd_perm"]!!; "error" -> "${t["upd_err"]} ${c.updInfo}"; "norepo" -> t["upd_norepo"]!!; else -> "" }
+                                    if (us.isNotEmpty()) Text(us, style = MaterialTheme.typography.bodySmall)
+                                    GButton({ c.updateApp() }, Modifier.fillMaxWidth().padding(vertical = 6.dp), enabled = c.upd != "checking" && c.upd != "downloading", contentPadding = PaddingValues(12.dp)) {
+                                        Text("🔄 " + t["upd_btn"]!!, fontSize = 16.sp) }
+                                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                                    @Suppress("UNUSED_VARIABLE") val rt = c.resumeTick
+                                    val okN = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+                                    val okB = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+                                    val okF = Build.VERSION.SDK_INT < 34 || getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+                                    Text(t["ready"]!!, style = MaterialTheme.typography.titleSmall)
+                                    Check(okN, t["r_notif"]!!, t["fix"]!!) { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+                                    Check(okB, t["r_batt"]!!, t["fix"]!!) { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+                                    Check(okF, t["r_fsi"]!!, t["fix"]!!) { if (Build.VERSION.SDK_INT >= 34) startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))) }
+                                    Text(t["r_oem"]!!, style = MaterialTheme.typography.bodySmall)
+                                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(t["relay"]!!, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                        Switch(c.relayOn, { c.setRelay(it) })
+                                    }
+                                    Text(t["relayinfo"]!!, style = MaterialTheme.typography.bodySmall)
+                                    Text("${t["relayed"]} ${c.relayKb}", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
+                                    Text(t["privnote"]!!, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+                                    Text("${t["myfp"]}: ${c.myFp}", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+                                    Text(t["trusted"]!!, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+                                    val tr = Trust.all()
+                                    if (tr.isEmpty()) Text(t["none"]!!)
+                                    tr.forEach { (n, fp) -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("$n · ${Ident.short(fp)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                        GButton({ c.forgetTrust(n) }, kind = GKind.Light, contentPadding = PaddingValues(10.dp, 4.dp)) { Text("✖", color = Color(0xFFD32F2F)) } } }
+                                    GButton({ confirmClear = true }, Modifier.padding(top = 6.dp), kind = GKind.Light) { Text(t["clear"]!!) }
+                                    GButton({ c.shutdown() }, Modifier.padding(top = 6.dp), kind = GKind.Red) { Text(t["quit"]!!) }
+                                } }
+                            }
+                        }
+                    }
+                } else {
+                    // ===== Чат =====
+                    val isG = id.startsWith("g:"); val isC = id.startsWith("c:")
+                    val addr = if (isC) id.removePrefix("c:") else c.addrOf(id)
+                    val g = if (isG) c.groups[id.removePrefix("g:")] else null
+                    val title = when { isG -> g?.name ?: "?"; isC -> c.contacts[addr]?.name ?: "?"; else -> c.net?.names?.get(id) ?: "?" }
+                    val reach = when { isG -> if (g != null && c.memberAddrs(g).any { c.reach(it) >= 0 }) 0 else -1; isC -> c.reach(addr ?: ""); else -> if (id in (c.net?.connected ?: emptySet())) 0 else -1 }
+                    val online = reach >= 0
+                    val ok = online || isG || (isC && c.contacts[addr]?.ek?.isNotEmpty() == true)   // писать можно и тем, кого нет в сети: доставится позже
+                    val msgs = c.chat(c.chatKey(id))
+                    val ls = rememberLazyListState()
+                    LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) ls.animateScrollToItem(msgs.size - 1) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GButton({ c.open = null }, kind = GKind.Light, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("←", fontSize = 18.sp) }
+                        if (isC) { Avatar(addr, title, 36.dp); Spacer(Modifier.width(6.dp)) }
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        for ((icon, m) in listOf("📞" to "a", "🎙" to "w", "🎥" to "v")) {
+                            if (m == "v" && isC && reach > 0) continue
+                            GButton({
+                                if (isG && g != null) c.ringGroup(g, m)
+                                else if (isC) c.targetFor(addr ?: "")?.let { c.ring(it, m) }
+                                else c.ring(id, m)
+                            }, enabled = ok && c.state == "idle", kind = kindOf(m), contentPadding = PaddingValues(8.dp)) { Text(icon) }
+                            Spacer(Modifier.width(3.dp))
+                        }
+                        Box {
+                            GButton({ menu = true }, kind = GKind.Light, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("⋮", fontSize = 18.sp) }
+                            DropdownMenu(menu, { menu = false }) {
+                                if (!isG && !isC && addr != null && !c.contacts.containsKey(addr)) DropdownMenuItem({ Text(t["tocon"]!!) }, { menu = false; c.addContactNearby(id) })
+                                DropdownMenuItem({ Text(t["delme"]!!) }, { menu = false; wipeAsk = id to false })
+                                if (!isG) DropdownMenuItem({ Text(t["delboth"]!!) }, { menu = false; wipeAsk = id to true })
+                            }
+                        }
+                    }
+                    if (isC && reach > 0) Text("${t["viaMesh"]} $reach", style = MaterialTheme.typography.bodySmall)
+                    if (!online) Text(if (ok) t["queued"]!! else t["offline"]!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    LazyColumn(Modifier.weight(1f), state = ls) {
+                        items(msgs.toList()) { msg ->
+                            val mine = msg.mine
+                            val x = msg.text + (if (msg.mine && msg.mid.isNotEmpty()) "  " + c.status(msg.mid) else "")
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                                Surface(shape = MaterialTheme.shapes.medium, color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                                    Text(x, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GButton({ picker.launch("*/*") }, enabled = ok && reach == 0, kind = GKind.Light, contentPadding = PaddingValues(10.dp, 8.dp)) { Text("📎") }
+                        OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text(t["msg"]!!) }, maxLines = 3)
+                        Spacer(Modifier.width(6.dp))
+                        GButton({ val x = draft.trim(); if (x.isNotEmpty() && ok) { c.sendText(id, x); draft = "" } }, enabled = ok) { Text(t["send"]!!) }
+                    }
+                }
+                // ---- панель звонка ----
+                if (c.state != "idle") {
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    val gn = c.gcall?.let { c.groups[it]?.name }
+                    Text((if (gn != null) "👥 $gn · " else "") + (if (c.state == "ringing") t["ring"]!! else t["talk"]!!) +
+                        (if (gn != null) " · ${t["gin"]} ${c.peersIn + 1}" else ""), style = MaterialTheme.typography.titleSmall)
+                    if (c.state == "talk" && c.mode == "w") {
+                        Text(t["wmode"]!!, style = MaterialTheme.typography.bodySmall)
+                        Surface(
+                            Modifier.fillMaxWidth().height(96.dp).padding(vertical = 6.dp).pointerInput(Unit) {
+                                detectTapGestures(onPress = { c.ptt(true); tryAwaitRelease(); c.ptt(false) })
+                            },
+                            shape = MaterialTheme.shapes.large,
+                            color = if (c.talking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        ) { Box(contentAlignment = Alignment.Center) { Text(if (c.talking) t["speak"]!! else t["hold"]!!, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium) } }
+                    }
+                    Row {
+                        GButton({ c.endCall(true) }, kind = GKind.Red) { Text(t["hang"]!!) }
+                        if (c.mode == "v" && c.state == "talk") { Spacer(Modifier.width(8.dp)); GButton({ c.switchCamera() }, kind = GKind.Light) { Text("🔄 ${t["cam"]}") } }
+                    }
+                }
+            }
+            }
+        }
+
+        // ---- диалоги ----
+        c.verifyQ.firstOrNull()?.let { (_, name, digits) ->
+            AlertDialog(onDismissRequest = {}, title = { Text(t["vt"]!!) },
+                text = { Column { Text(name); Text(t["vq"]!!); Text(digits, style = MaterialTheme.typography.headlineLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(rem, { rem = it }); Text(t["rem"]!!) } } },
+                confirmButton = { GButton({ c.verifyAccept(rem) }) { Text(t["vy"]!!) } },
+                dismissButton = { GButton(kind = GKind.Red, onClick = { c.verifyReject() }) { Text(t["vn"]!!) } })
+        }
+        c.alertNick?.let { n ->
+            AlertDialog(onDismissRequest = { c.alertNick = null }, title = { Text(t["alertT"]!!) },
+                text = { Text("«$n» ${t["alertQ"]}") }, confirmButton = { GButton({ c.alertNick = null }) { Text(t["ok"]!!) } })
+        }
+        c.ringFrom?.let { id ->
+            val gid = c.ringGid
+            AlertDialog(onDismissRequest = {},
+                title = { Text(if (gid != null) "👥 ${c.groups[gid]?.name ?: ""}" else "${when (c.ringMode) { "w" -> t["inw"]; "v" -> t["inv"]; else -> t["in"] }} ${c.titleFor(id)}") },
+                text = { if (gid != null) Text("${t["ingc"]} ${c.titleFor(id)}") },
+                confirmButton = { GButton({ c.acceptRing() }) { Text(t["yes"]!!) } },
+                dismissButton = { GButton(kind = GKind.Red, onClick = { c.declineRing() }) { Text(t["no"]!!) } })
+        }
+        c.offerIn?.let { o ->
+            AlertDialog(onDismissRequest = {},
+                title = { Text("📎 ${c.titleFor(o.id)} ${t["filein"]}") },
+                text = { Text("${o.name}\n${o.size / 1024} KB") },
+                confirmButton = { GButton({ c.files?.accept(o.id, o.fid, o.name, o.size); c.offerIn = null }) { Text(t["yes"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { c.files?.reject(o.id, o.fid); c.offerIn = null }) { Text(t["no"]!!) } })
+        }
+        wipeAsk?.let { (o, both) ->
+            AlertDialog(onDismissRequest = { wipeAsk = null }, title = { Text(if (both) t["delboth"]!! else t["delme"]!!) }, text = { Text(if (both) t["dq2"]!! else t["dq1"]!!) },
+                confirmButton = { GButton({ c.wipe(o, both); wipeAsk = null; c.open = null }) { Text(t["yes"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { wipeAsk = null }) { Text(t["cancel"]!!) } })
+        }
+        if (confirmClear) {
+            AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text(t["clear"]!!) }, text = { Text(t["clq"]!!) },
+                confirmButton = { GButton({ c.clearAll(); confirmClear = false }) { Text(t["yes"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { confirmClear = false }) { Text(t["cancel"]!!) } })
+        }
+        if (addDlg) {
+            val near = (c.net?.connected ?: emptySet()).filter { !it.startsWith("m:") && c.net?.pubs?.containsKey(it) == true && c.addrOf(it)?.let { a -> c.contacts.containsKey(a) } != true }
+            AlertDialog(onDismissRequest = { addDlg = false }, title = { Text(t["addc"]!!) },
+                text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(t["myid"]!!, style = MaterialTheme.typography.bodySmall)
+                    GButton({ clip.setText(AnnotatedString(c.myId())) }, kind = GKind.Light) { Text(t["copy"]!!) }
+                    val qr = remember(c.nick, addDlg) { c.myQr() }
+                    if (qr != null) {
+                        Text(t["myqr"]!!, style = MaterialTheme.typography.bodySmall)
+                        Image(qr, null, Modifier.size(220.dp).padding(vertical = 6.dp))
+                    }
+                    GButton({
+                        GmsBarcodeScanning.getClient(ctx, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()).startScan()
+                            .addOnSuccessListener { bc -> if (bc.rawValue?.let { c.addContactById(it) } == true) addDlg = false else addErr = true }
+                            .addOnFailureListener { addErr = true }
+                    }) { Text(t["scan"]!!) }
+                    OutlinedTextField(pasteTxt, { pasteTxt = it; addErr = false }, label = { Text(t["pasteid"]!!) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                    if (addErr) Text(t["bad"]!!, color = MaterialTheme.colorScheme.error)
+                    GButton({ clip.getText()?.text?.let { pasteTxt = it; addErr = false } }, kind = GKind.Light) { Text(t["paste"]!!) }
+                    if (near.isNotEmpty()) Text(t["near"]!!, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+                    near.forEach { nid -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.net?.names?.get(nid) ?: "?", Modifier.weight(1f)); GButton({ c.addContactNearby(nid) }) { Text("＋") } } }
+                } },
+                confirmButton = { GButton({ if (c.addContactById(pasteTxt)) { addDlg = false; pasteTxt = "" } else addErr = true }) { Text(t["add"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { addDlg = false }) { Text(t["cancel"]!!) } })
+        }
+        editAddr?.let { a ->
+            val ct = c.contacts[a]
+            if (ct == null) editAddr = null else AlertDialog(onDismissRequest = { editAddr = null }, title = { Text(t["edit"]!!) },
+                text = { Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Avatar(a, ct.name, 56.dp); Spacer(Modifier.width(12.dp))
+                        Column { GButton({ photoPicker.launch("image/*") }, kind = GKind.Light) { Text(t["chphoto"]!!) }
+                            if (ct.photo) GButton({ c.clearPhoto(a) }, kind = GKind.Light) { Text(t["rmphoto"]!!) } } }
+                    OutlinedTextField(editName, { editName = it.take(30) }, label = { Text(t["name"]!!) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text("ID: ${Ident.short(Ident.fpFull(android.util.Base64.decode(ct.pub, android.util.Base64.NO_WRAP)))}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall)
+                    GButton({ c.deleteContact(a); editAddr = null }, kind = GKind.Red) { Text(t["delc"]!!) }
+                } },
+                confirmButton = { GButton({ c.renameContact(a, editName); editAddr = null }) { Text(t["save"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { editAddr = null }) { Text(t["cancel"]!!) } })
+        }
+        if (newGroup) {
+            val cands = c.groupCandidates()
+            AlertDialog(onDismissRequest = { newGroup = false }, title = { Text(t["newg"]!!) },
+                text = { Column {
+                    OutlinedTextField(gName, { gName = it.take(30) }, label = { Text(t["gname"]!!) }, singleLine = true)
+                    Text(t["pick"]!!, Modifier.padding(top = 8.dp))
+                    cands.forEach { (ad, nm) -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(ad in sel, { ch -> if (ch) sel.add(ad) else sel.remove(ad) }); Text(nm) } }
+                } },
+                confirmButton = { GButton({
+                    if (gName.isNotBlank() && sel.isNotEmpty()) { c.createGroup(gName, sel.toList()); newGroup = false }
+                }) { Text(t["create"]!!) } },
+                dismissButton = { GButton(kind = GKind.Light, onClick = { newGroup = false }) { Text(t["cancel"]!!) } })
+        }
+    }
+}

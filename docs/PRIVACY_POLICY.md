@@ -1,0 +1,60 @@
+# Политика конфиденциальности Talk Wi-Fi / Privacy Policy
+
+Последнее обновление / Last updated: ____ (впишите дату / insert date)
+
+## Русский
+Talk Wi-Fi — мессенджер для общения с устройствами рядом, который работает без интернета.
+
+**Мы не собираем ваши данные.** У приложения нет сервера и аналитики. Мы не получаем и не храним ваши сообщения, файлы, контакты, ник или местоположение.
+
+**Что происходит на вашем телефоне:**
+- Сообщения, файлы, голос и видео передаются напрямую между телефонами и шифруются.
+- История чатов и групп хранится только на вашем телефоне в зашифрованном виде. Удалить её можно кнопкой «Очистить историю».
+- Ник и список доверенных устройств хранятся на вашем телефоне и удаляются вместе с приложением.
+- Принятые файлы сохраняются в папку «Загрузки/TalkWifi».
+
+**Контакты, фото и журнал звонков:** контакты (имя, ключ, фото), журнал звонков и переписка хранятся только на вашем телефоне в зашифрованном виде. Вы можете изменить или удалить контакт и очистить журнал в любой момент. Кнопка «Удалить у обоих» отправляет собеседнику запрос удалить переписку и журнал звонков с вами; приложение собеседника выполняет его автоматически, но мы не можем гарантировать удаление, если приложение изменено, или если собеседник уже сделал копию данных другим способом.
+
+**Работа как ретранслятор:** по умолчанию ваш телефон в фоне передаёт чужие зашифрованные пакеты другим пользователям приложения, чтобы звонки и сообщения доходили на большее расстояние. Содержимое пакетов ваш телефон прочитать не может. Ретранслятор видит служебные данные: адреса отправителя и получателя (хэш ключа, не имя), размер и время пакета. Ретрансляцию можно отключить в разделе «Ещё».
+
+**Сообщения для тех, кого нет в сети:** такое сообщение шифруется на вашем телефоне для получателя и хранится в зашифрованном виде на вашем телефоне до 7 дней, пока получатель не подтвердит получение. В это время зашифрованный «конверт» могут временно (до 24 часов, в памяти) носить с собой другие телефоны-ретрансляторы, чтобы передать его получателю при встрече. Они не могут его прочитать, но видят адреса отправителя и получателя, размер и время.
+
+**Группы:** при создании группы участникам отправляются открытые ключи остальных участников. Участники группы, которых нет в ваших контактах, могут только писать в группу и участвовать в групповых звонках.
+
+**Версия для Windows и сеть Wi-Fi:** для связи с компьютерами и между телефонами в одной сети приложение использует локальную сеть (UDP-маячки и TCP-соединения между устройствами). Поэтому Android-версия запрашивает системное разрешение INTERNET. Приложение не обращается к нашим серверам (их нет) и выходит в интернет только по вашему нажатию кнопки «Обновить приложение»: тогда оно запрашивает у GitHub последний релиз и скачивает файл обновления; GitHub видит ваш IP-адрес, как при любом скачивании. Никакие данные о вас, переписке и контактах не передаются. В Windows-версии данные (контакты, переписка, ключи) хранятся в зашифрованном виде средствами Windows (DPAPI) в папке профиля пользователя.
+
+**QR-код:** для добавления контакта приложение использует сканер QR-кодов Google Play services. Кадры обрабатываются на устройстве и не передаются нам; при первом использовании Google может один раз скачать модуль сканера через интернет.
+
+**Разрешения:** микрофон и камера — для звонков; Bluetooth, Wi-Fi и «Устройства поблизости» — для поиска людей рядом; геолокация на Android 11 и ниже требуется системой для поиска Bluetooth/Wi-Fi устройств (мы её не используем и не передаём); уведомления — для сообщений и звонков; фоновая работа — чтобы принимать их при свёрнутом приложении.
+
+**Поиск рядом:** ваш ник виден другим устройствам поблизости, пока приложение работает. Подключение происходит только после подтверждения кода или с ранее запомненным вами устройством.
+
+Контакты: ____ (e-mail разработчика)
+
+## English
+Talk Wi-Fi is a messenger for nearby devices that works without internet.
+
+**We do not collect your data.** The app has no server and no analytics. We never receive or store your messages, files, contacts, nickname or location.
+
+- Messages, files, voice and video go directly between phones and are encrypted.
+- Chat and group history is stored only on your phone, encrypted. You can delete it with "Clear history".
+- Your nickname and trusted-device list stay on your phone and are removed when you uninstall the app.
+- Received files are saved to Downloads/TalkWifi.
+
+**Contacts, photos and call log:** contacts (name, key, photo), the call log and chats are stored only on your phone, encrypted. You can edit or delete a contact and clear the log at any time. "Delete for both" sends the other person a request to delete the conversation and call log with you; their app does it automatically, but we cannot guarantee deletion if the app is modified or if they copied the data some other way.
+
+**Working as a relay:** by default your phone forwards other users' encrypted packets in the background so calls and messages travel farther. Your phone cannot read their content. A relay can see routing data: sender and recipient addresses (a key hash, not a name), packet size and timing. You can turn relaying off under "More".
+
+**Messages for people who are offline:** such a message is encrypted on your phone for the recipient and stored encrypted on your phone for up to 7 days until the recipient confirms receipt. Meanwhile other relaying phones may carry the encrypted "envelope" (up to 24 hours, in memory) to hand it over when they meet the recipient. They cannot read it, but they see sender and recipient addresses, size and time.
+
+**Groups:** when a group is created, members receive the public keys of the other members. Group members who are not in your contacts can only post to the group and join group calls.
+
+**Windows version and Wi-Fi networks:** to talk to computers, and between phones on the same network, the app uses the local network (UDP beacons and TCP connections between devices). The Android version therefore requests the INTERNET permission. The app does not contact any server of ours (there are none) and goes to the internet only when you press "Update the app": it then asks GitHub for the latest release and downloads the update file; GitHub sees your IP address, as with any download. No data about you, your chats or contacts is sent. In the Windows version, data (contacts, chats, keys) is stored encrypted with Windows (DPAPI) in the user profile folder.
+
+**QR code:** to add a contact the app uses the Google Play services code scanner. Frames are processed on the device and are not sent to us; on first use Google may download the scanner module once over the internet.
+
+**Permissions:** microphone and camera for calls; Bluetooth, Wi-Fi and Nearby devices to find people around you; location (Android 11 and lower, required by the system for Bluetooth/Wi-Fi scanning; not used or shared); notifications for messages and calls; background service to receive them while the app is minimised.
+
+**Nearby discovery:** your nickname is visible to nearby devices while the app is running. Connections are made only after code confirmation or with a device you chose to remember.
+
+Contact: ____ (developer e-mail)

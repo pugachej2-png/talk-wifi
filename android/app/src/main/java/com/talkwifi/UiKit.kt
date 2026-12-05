@@ -1,0 +1,117 @@
+package com.talkwifi
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/* Единый яркий стиль приложения: глянцевые кнопки с цветной рамкой, закладки, красный баннер с золотым заголовком, голубой фон. */
+
+/** Цвета кнопок: верх, низ, рамка, текст — как в «Súper Calendario Español». */
+enum class GKind(val top: Color, val bottom: Color, val border: Color, val text: Color) {
+    Green(Color(0xFF4BE04E), Color(0xFF0B8A1B), Color(0xFFF2B705), Color.White),      // главная (как «Напоминание в один клик»)
+    Red(Color(0xFFFF5757), Color(0xFFB3121A), Color(0xFF7A0A10), Color.White),         // будильник
+    Purple(Color(0xFFB878FF), Color(0xFF6A1FC4), Color(0xFF4A148C), Color.White),      // секундомер
+    Navy(Color(0xFF3556B5), Color(0xFF0B1F63), Color(0xFF071445), Color.White),        // таймер
+    Orange(Color(0xFFFFB347), Color(0xFFF07800), Color(0xFFB45300), Color(0xFF111111)), // калькулятор
+    Light(Color.White, Color(0xFFD4E9FA), Color(0xFF86BFEA), Color(0xFF111111)),       // обычные кнопки
+    Yellow(Color(0xFFFFEB6B), Color(0xFFFFC800), Color(0xFFE59A00), Color(0xFF111111)) // выбранная закладка
+}
+
+/** Цвет кнопки вызова по режиму: звонок — зелёная, рация — фиолетовая, видео — синяя. */
+fun kindOf(m: String) = when (m) { "w" -> GKind.Purple; "v" -> GKind.Navy; else -> GKind.Green }
+
+/** Глянцевая кнопка. Параметры совпадают с обычной Button, поэтому её можно ставить на то же место. */
+@Composable
+fun GButton(
+    onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, kind: GKind = GKind.Green,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 9.dp), content: @Composable RowScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(14.dp)
+    val brush = Brush.verticalGradient(0f to lerp(kind.top, Color.White, 0.3f), 0.48f to kind.top, 0.52f to kind.bottom, 1f to kind.bottom)
+    val st = if (kind.text == Color.White) TextStyle(fontWeight = FontWeight.Bold, color = kind.text, shadow = Shadow(Color(0x88000000), Offset(1f, 2f), 3f))
+             else TextStyle(fontWeight = FontWeight.Bold, color = kind.text)
+    Row(
+        modifier.alpha(if (enabled) 1f else 0.45f).clip(shape).background(brush, shape).border(2.dp, kind.border, shape)
+            .clickable(enabled = enabled, onClick = onClick).padding(contentPadding),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides kind.text, LocalTextStyle provides LocalTextStyle.current.merge(st)) { content() }
+    }
+}
+
+/** Закладка: выбранная — жёлтая с золотой рамкой, остальные — светло-голубые. Значок сверху, подпись снизу. */
+@Composable
+fun GTab(icon: String, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+    val brush = if (selected) Brush.verticalGradient(listOf(Color(0xFFFFE860), Color(0xFFFFC800)))
+                else Brush.verticalGradient(listOf(Color(0xFFE9F2FB), Color(0xFFB4C9DF)))
+    Column(
+        modifier.clip(shape).background(brush, shape).border(if (selected) 3.dp else 2.dp, if (selected) Color(0xFFE59A00) else Color(0xFF8DB4DC), shape)
+            .clickable(onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, fontSize = 22.sp)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111111), maxLines = 1)
+    }
+}
+
+/** Красный баннер: торговая марка Panacea Universal в левом верхнем углу, золотой заголовок, кнопка языка справа. */
+@Composable
+fun Banner(lang: String, tagline: String, onLang: () -> Unit) {
+    val gold = Brush.verticalGradient(listOf(Color(0xFFFFF6B0), Color(0xFFFFC928), Color(0xFFB8860B)))
+    Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFE8101C), Color(0xFFB00311)))).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Image(painterResource(R.drawable.panacea_logo), "Panacea Universal", Modifier.align(Alignment.TopStart).size(84.dp, 46.dp))
+        Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 86.dp).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Talk Wi-Fi", maxLines = 1, style = TextStyle(brush = gold, fontSize = 30.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
+                shadow = Shadow(Color(0xFF4A2E00), Offset(2f, 3f), 4f)))
+            Text(tagline, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF5BA9FF), Color(0xFF1654C0))), CircleShape).border(2.dp, Color.White, CircleShape)
+                .clickable(onClick = onLang),
+            contentAlignment = Alignment.Center
+        ) { Text(if (lang == "ru") "EN" else "RU", color = Color.White, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** Белая карточка с голубой рамкой для строк списков. */
+fun Modifier.card(): Modifier = this.padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+    .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(14.dp)).border(1.5.dp, Color(0xFF86BFEA), RoundedCornerShape(14.dp))
+
+/** Тема: голубой «морской» фон, чёрный читаемый текст, голубые акценты. */
+@Composable
+fun TalkTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Color(0xFF1565C0), onPrimary = Color.White, primaryContainer = Color(0xFFCFE8FF), onPrimaryContainer = Color(0xFF0A1A2F),
+        secondaryContainer = Color(0xFFCFE8FF), surfaceVariant = Color.White, onSurfaceVariant = Color(0xFF111111),
+        onSurface = Color(0xFF111111), error = Color(0xFFD32F2F)
+    )) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFBDE5F8), Color(0xFFE9F7FF), Color(0xFFBFE8F7))))) {
+            CompositionLocalProvider(LocalContentColor provides Color(0xFF111111)) { content() }
+        }
+    }
+}
