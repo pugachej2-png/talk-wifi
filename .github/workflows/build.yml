@@ -1,0 +1,98 @@
+name: Build Talk Wi-Fi
+
+# При каждом изменении ветки main: собираются Android и Windows, проходят проверки,
+# и автоматически создаётся релиз GitHub — именно его скачивает кнопка «Обновить приложение».
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # нужно для публикации релиза
+
+env:
+  VERSION: 0.14.${{ github.run_number }}
+
+jobs:
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+        with: { packages: 'platform-tools platforms;android-36 build-tools;36.0.0' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Номер версии
+        run: echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Ключ подписи из секретов
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Предупреждение (ключ подписи не задан)
+        if: env.KEYSTORE_B64 == ''
+        run: echo "::warning::Секреты ANDROID_KEYSTORE_* не заданы — APK подписан временным ключом, обновить поверх него кнопкой «Обновить приложение» не получится. См. README."
+      - name: Сборка APK
+        working-directory: android
+        run: gradle assembleRelease -PappVersionName=$VERSION -PappVersionCode=$VERSION_CODE --stacktrace
+      - name: Имя файла
+        run: cp android/app/build/outputs/apk/release/app-release.apk "TalkWifi-$VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TalkWifi-android
+          path: TalkWifi-*.apk
+      - name: Отчёты сборки (если была ошибка)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-reports
+          path: android/app/build/reports
+
+  windows:
+    name: Windows (установщик и portable)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install
+      - name: Проверки (шифрование, подключение, чат, обновление, экраны)
+        run: npm test
+      - name: Сборка установщика
+        run: npm run dist -- "-c.extraMetadata.version=${{ env.VERSION }}" "-c.publish.provider=github" "-c.publish.owner=${{ github.repository_owner }}" "-c.publish.repo=${{ github.event.repository.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TalkWifi-windows
+          path: |
+            windows/dist/*.exe
+            windows/dist/latest.yml
+            windows/dist/*.blockmap
+
+  release:
+    name: Релиз на GitHub
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Talk Wi-Fi ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          files: artifacts/**/*
+          generate_release_notes: true
+          make_latest: true
